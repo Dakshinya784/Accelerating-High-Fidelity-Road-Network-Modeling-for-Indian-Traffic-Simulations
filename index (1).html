@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accelerating High-Fidelity Road Network Modeling for Indian Traffic Simulations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#070c18;
+  --bg-soft:#0c1428;
+  --card:#101b36;
+  --card-hi:#152244;
+  --border:#22315a;
+  --text:#eef2ff;
+  --text-dim:#93a2c9;
+  --text-faint:#5e6c92;
+  --blue:#3b6fed;
+  --blue-soft:#5f8bf5;
+  --green:#26c281;
+  --green-soft:#7be3b4;
+  --orange:#f5a524;
+  --red:#ef4b56;
+  --white:#ffffff;
+  --radius:14px;
+  --radius-sm:8px;
+  --font-display:'Space Grotesk', sans-serif;
+  --font-body:'Inter', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+  --shadow: 0 10px 30px -12px rgba(0,0,0,0.55);
+}
+[data-theme="light"]{
+  --bg:#eef2fb;
+  --bg-soft:#e2e9f8;
+  --card:#ffffff;
+  --card-hi:#f4f7ff;
+  --border:#d7e0f5;
+  --text:#0d1730;
+  --text-dim:#4a5878;
+  --text-faint:#8592b4;
+  --shadow: 0 10px 30px -14px rgba(20,40,90,0.25);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  line-height:1.5;
+  transition:background .3s ease, color .3s ease;
+  overflow-x:hidden;
+}
+::selection{background:var(--blue); color:#fff;}
+a{color:inherit; text-decoration:none;}
+img,canvas{display:block; max-width:100%;}
+button{font-family:inherit; cursor:pointer;}
+.container{max-width:1280px; margin:0 auto; padding:0 24px;}
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:12px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--green);
+  display:flex; align-items:center; gap:8px;
+  margin-bottom:10px;
+}
+.eyebrow::before{content:''; width:18px; height:2px; background:var(--green); display:inline-block;}
+h1,h2,h3,h4{font-family:var(--font-display); font-weight:600; letter-spacing:-0.01em;}
+.section-title{font-size:clamp(24px,3.4vw,38px); margin-bottom:8px;}
+.section-sub{color:var(--text-dim); max-width:640px; margin-bottom:32px; font-size:15px;}
+.section{padding:88px 0; border-bottom:1px solid var(--border); position:relative;}
+.section.alt{background:linear-gradient(180deg, var(--bg-soft), var(--bg));}
+.badge{
+  display:inline-flex; align-items:center; gap:6px;
+  font-family:var(--font-mono); font-size:11px; letter-spacing:.06em;
+  padding:4px 10px; border-radius:100px; border:1px solid var(--border);
+  color:var(--text-dim); background:var(--card);
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+}
+.btn{
+  font-family:var(--font-body); font-weight:600; font-size:14px;
+  padding:12px 22px; border-radius:100px; border:1px solid transparent;
+  display:inline-flex; align-items:center; gap:8px; transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+}
+.btn:active{transform:scale(.96);}
+.btn-primary{background:var(--green); color:#04150c;}
+.btn-primary:hover{box-shadow:0 0 0 4px rgba(38,194,129,0.18);}
+.btn-outline{background:transparent; border-color:var(--border); color:var(--text);}
+.btn-outline:hover{border-color:var(--blue-soft); color:var(--blue-soft);}
+.btn-orange{background:var(--orange); color:#241300;}
+.btn-red{background:var(--red); color:#280506;}
+.btn-blue{background:var(--blue); color:#fff;}
+.btn:disabled{opacity:.4; cursor:not-allowed; transform:none;}
+.btn-sm{padding:8px 16px; font-size:12.5px;}
+
+/* NAV */
+.navbar{
+  position:fixed; top:0; left:0; right:0; z-index:1000;
+  backdrop-filter:blur(14px);
+  background:rgba(7,12,24,0.72);
+  border-bottom:1px solid var(--border);
+  transition:background .3s ease;
+}
+[data-theme="light"] .navbar{background:rgba(238,242,251,0.82);}
+.nav-inner{display:flex; align-items:center; justify-content:space-between; padding:14px 24px; max-width:1280px; margin:0 auto;}
+.brand{display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:700; font-size:16px;}
+.brand-mark{width:30px; height:30px; border-radius:8px; background:linear-gradient(135deg,var(--green),var(--blue)); position:relative; flex-shrink:0;}
+.brand-mark::after{content:''; position:absolute; inset:7px; border:2px solid #04150c; border-radius:3px; opacity:.5;}
+.nav-links{display:flex; gap:26px; list-style:none;}
+.nav-links a{font-size:13.5px; color:var(--text-dim); font-weight:500; transition:color .2s;}
+.nav-links a:hover{color:var(--text);}
+.nav-actions{display:flex; align-items:center; gap:10px;}
+.icon-btn{
+  width:36px; height:36px; border-radius:100px; border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center; background:var(--card);
+  color:var(--text-dim); font-size:15px; transition:all .2s;
+}
+.icon-btn:hover{color:var(--text); border-color:var(--blue-soft);}
+.nav-toggle{display:none; flex-direction:column; gap:4px; width:36px; height:36px; align-items:center; justify-content:center; border-radius:8px; border:1px solid var(--border); background:var(--card);}
+.nav-toggle span{width:16px; height:2px; background:var(--text);}
+
+/* HERO */
+.hero{
+  position:relative; padding:150px 0 90px; overflow:hidden;
+  min-height:92vh; display:flex; align-items:center;
+}
+#heroCanvas{position:absolute; inset:0; width:100%; height:100%; opacity:.55;}
+.hero-inner{position:relative; z-index:2; display:grid; grid-template-columns:1.1fr .9fr; gap:50px; align-items:center;}
+.hero h1{font-size:clamp(32px,4.6vw,56px); line-height:1.06; margin-bottom:20px;}
+.hero h1 .hl{background:linear-gradient(90deg,var(--green),var(--blue-soft)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+.hero p{color:var(--text-dim); font-size:16px; max-width:520px; margin-bottom:30px;}
+.hero-ctas{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:36px;}
+.hero-stats{display:grid; grid-template-columns:repeat(3,auto); gap:34px;}
+.hero-stat b{font-family:var(--font-mono); font-size:26px; display:block; color:var(--white); }
+[data-theme="light"] .hero-stat b{color:var(--text);}
+.hero-stat span{font-size:12px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em;}
+.hero-visual{position:relative;}
+.hero-panel{border-radius:var(--radius); overflow:hidden; border:1px solid var(--border); background:var(--card); box-shadow:var(--shadow);}
+.hero-panel-head{display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--border); font-family:var(--font-mono); font-size:11px; color:var(--text-faint);}
+.dot-row{display:flex; gap:5px;}
+.dot-row span{width:8px; height:8px; border-radius:50%;}
+.dot-row span:nth-child(1){background:var(--red);}
+.dot-row span:nth-child(2){background:var(--orange);}
+.dot-row span:nth-child(3){background:var(--green);}
+
+/* MODEL LAYOUT */
+.model-head{display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px; margin-bottom:28px;}
+.model-num{font-family:var(--font-mono); color:var(--text-faint); font-size:13px;}
+.sim-grid{display:grid; grid-template-columns:280px 1fr; gap:22px;}
+.sim-controls{padding:20px; display:flex; flex-direction:column; gap:18px; height:fit-content;}
+.ctrl-group label{display:flex; justify-content:space-between; font-size:12.5px; color:var(--text-dim); margin-bottom:8px; font-family:var(--font-mono);}
+.ctrl-group input[type="range"]{width:100%; accent-color:var(--green);}
+.ctrl-group select, .ctrl-group input[type="number"], .ctrl-group input[type="text"], .ctrl-group input[type="email"], .ctrl-group textarea{
+  width:100%; background:var(--bg-soft); border:1px solid var(--border); color:var(--text);
+  padding:10px 12px; border-radius:var(--radius-sm); font-family:var(--font-body); font-size:13.5px;
+}
+.seg-btns{display:flex; gap:6px; flex-wrap:wrap;}
+.seg-btns button{flex:1; padding:8px 6px; font-size:12px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--bg-soft); color:var(--text-dim);}
+.seg-btns button.active{background:var(--green); color:#04150c; border-color:var(--green); font-weight:600;}
+.btn-row{display:flex; flex-wrap:wrap; gap:8px;}
+.sim-stage{padding:0; overflow:hidden; display:flex; flex-direction:column;}
+.stage-canvas-wrap{position:relative; background:#050912;}
+[data-theme="light"] .stage-canvas-wrap{background:#0b1730;}
+canvas.sim-canvas{width:100%; display:block;}
+.stage-footer{display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--border);}
+.stat-tile{padding:14px 16px; border-right:1px solid var(--border); text-align:left;}
+.stat-tile:last-child{border-right:none;}
+.stat-tile span{display:block; font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px;}
+.stat-tile b{font-family:var(--font-mono); font-size:19px;}
+.stat-tile b.green{color:var(--green);}
+.stat-tile b.orange{color:var(--orange);}
+.stat-tile b.red{color:var(--red);}
+.stat-tile b.blue{color:var(--blue-soft);}
+
+.compare-row{display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:16px;}
+.compare-col{border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px; background:var(--bg-soft);}
+.compare-col h4{font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-faint); margin-bottom:10px; font-family:var(--font-mono);}
+.compare-col.after h4{color:var(--green);}
+.compare-metric{display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dashed var(--border); font-size:13.5px;}
+.compare-metric:last-child{border-bottom:none;}
+.compare-metric b{font-family:var(--font-mono);}
+
+/* GRID OF CARDS GENERAL */
+.grid-3{display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+.grid-4{display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+.grid-2{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+
+.route-card{padding:18px; border-radius:var(--radius); cursor:pointer; position:relative; transition:border-color .2s, transform .2s;}
+.route-card:hover{transform:translateY(-3px);}
+.route-card.best{border-color:var(--green);}
+.route-card .rname{font-family:var(--font-mono); font-size:12px; color:var(--text-faint); margin-bottom:6px;}
+.route-card .rtime{font-family:var(--font-display); font-size:26px; margin-bottom:4px;}
+.route-card .rdist{color:var(--text-dim); font-size:13px;}
+.route-card .rtag{position:absolute; top:14px; right:14px; font-size:10px; font-family:var(--font-mono); padding:3px 8px; border-radius:100px; background:var(--green); color:#04150c; opacity:0; transition:opacity .2s;}
+.route-card.best .rtag{opacity:1;}
+
+.hotspot-map{position:relative; border-radius:var(--radius); overflow:hidden; background:linear-gradient(135deg,#0b1730,#0f1e3d);}
+.hotspot-dot{position:absolute; width:22px; height:22px; border-radius:50%; transform:translate(-50%,-50%); cursor:pointer; border:2px solid #fff2;}
+.hotspot-dot.low{background:var(--green); box-shadow:0 0 0 6px rgba(38,194,129,.15);}
+.hotspot-dot.med{background:var(--orange); box-shadow:0 0 0 6px rgba(245,165,36,.15);}
+.hotspot-dot.high{background:var(--red); box-shadow:0 0 0 6px rgba(239,75,86,.18); animation:pulseDot 1.4s infinite;}
+@keyframes pulseDot{0%{box-shadow:0 0 0 0 rgba(239,75,86,.4);}70%{box-shadow:0 0 0 14px rgba(239,75,86,0);}100%{box-shadow:0 0 0 0 rgba(239,75,86,0);}}
+.hotspot-panel{padding:18px; margin-top:14px; display:none;}
+.hotspot-panel.show{display:block;}
+.hotspot-panel .tag{display:inline-block; padding:3px 10px; border-radius:100px; font-size:11px; font-family:var(--font-mono); margin-bottom:10px;}
+
+.heat-road{height:34px; border-radius:6px; margin-bottom:10px; position:relative; overflow:hidden;}
+.heat-road .fill{position:absolute; inset:0;}
+.heat-road .label{position:absolute; inset:0; display:flex; align-items:center; justify-content:space-between; padding:0 12px; font-size:11.5px; font-family:var(--font-mono); color:#04150c; font-weight:700; z-index:2;}
+
+.dash-card{padding:18px; display:flex; flex-direction:column; gap:6px;}
+.dash-card .dlabel{font-size:11.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.05em; font-family:var(--font-mono);}
+.dash-card .dvalue{font-family:var(--font-display); font-size:28px;}
+.dash-card .dtrend{font-size:12px;}
+.dash-card .dtrend.up{color:var(--green);}
+.dash-card .dtrend.down{color:var(--red);}
+
+.chart-card{padding:18px;}
+.chart-card h4{font-size:13px; margin-bottom:14px; color:var(--text-dim); font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.05em;}
+.chart-wrap{position:relative; height:260px;}
+
+.city-tabs{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:24px;}
+.city-tabs button{padding:9px 18px; border-radius:100px; border:1px solid var(--border); background:var(--card); color:var(--text-dim); font-size:13px;}
+.city-tabs button.active{background:var(--blue); color:#fff; border-color:var(--blue);}
+
+.faq-item{border-bottom:1px solid var(--border);}
+.faq-q{display:flex; justify-content:space-between; align-items:center; padding:20px 4px; cursor:pointer; font-family:var(--font-display); font-size:16px;}
+.faq-q .plus{transition:transform .25s;}
+.faq-item.open .plus{transform:rotate(45deg);}
+.faq-a{max-height:0; overflow:hidden; transition:max-height .3s ease; color:var(--text-dim); font-size:14.5px;}
+.faq-a p{padding:0 4px 20px;}
+
+.contact-grid{display:grid; grid-template-columns:1fr 1fr; gap:40px;}
+.contact-form{display:flex; flex-direction:column; gap:14px;}
+.toast{position:fixed; bottom:24px; right:24px; background:var(--green); color:#04150c; padding:14px 20px; border-radius:var(--radius-sm); font-weight:600; font-size:13.5px; z-index:2000; box-shadow:var(--shadow); transform:translateY(120%); transition:transform .35s ease;}
+.toast.show{transform:translateY(0);}
+
+footer{padding:40px 0; text-align:center;}
+.footer-inner{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;}
+.footer-links{display:flex; gap:20px; font-size:13px; color:var(--text-dim);}
+
+.fade-in{opacity:0; transform:translateY(18px); transition:opacity .6s ease, transform .6s ease;}
+.fade-in.visible{opacity:1; transform:translateY(0);}
+
+.timer-bar{display:flex; align-items:center; gap:10px; font-family:var(--font-mono); font-size:13px; color:var(--text-dim);}
+.timer-bar b{color:var(--white); font-size:16px;}
+[data-theme="light"] .timer-bar b{color:var(--text);}
+
+.kbd{font-family:var(--font-mono); font-size:10.5px; border:1px solid var(--border); border-radius:4px; padding:1px 5px; background:var(--bg-soft);}
+
+@media (max-width:980px){
+  .nav-links{display:none;}
+  .nav-toggle{display:flex;}
+  .hero-inner{grid-template-columns:1fr;}
+  .sim-grid{grid-template-columns:1fr;}
+  .grid-3, .grid-4, .grid-2, .contact-grid{grid-template-columns:1fr;}
+  .stage-footer{grid-template-columns:repeat(2,1fr);}
+  .compare-row{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="toast" id="toast"></div>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <div class="brand"><span class="brand-mark"></span>RoadNet<span style="color:var(--green)">.sim</span></div>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#model1">Congestion</a></li>
+      <li><a href="#model3">Network</a></li>
+      <li><a href="#model4">Signals</a></li>
+      <li><a href="#model5">Routes</a></li>
+      <li><a href="#model6">Hotspots</a></li>
+      <li><a href="#model9">Dashboard</a></li>
+      <li><a href="#model12">Cities</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="icon-btn" id="soundToggle" title="Toggle sound">🔊</button>
+      <button class="icon-btn" id="themeToggle" title="Toggle theme">🌙</button>
+      <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="container hero-inner">
+    <div>
+      <div class="badge">● Live simulation engine — no backend required</div>
+      <h1 style="margin-top:18px;">Accelerating <span class="hl">High-Fidelity</span> Road Network Modeling for Indian Traffic Simulations</h1>
+      <p>A working laboratory for India's road network — simulate congestion on 2, 4 and 6 lane roads, generate junctions and flyovers, and watch AI-based signal timing cut travel time in real time, right inside your browser.</p>
+      <div class="hero-ctas">
+        <button class="btn btn-primary" id="startSimBtn">▶ Start Simulation</button>
+        <a href="#model12" class="btn btn-outline">View City Demos</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><b id="heroStat1">0%</b><span>Congestion Reduced</span></div>
+        <div class="hero-stat"><b id="heroStat2">0</b><span>Vehicles Modeled</span></div>
+        <div class="hero-stat"><b id="heroStat3">5</b><span>Indian Cities</span></div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-panel">
+        <div class="hero-panel-head"><span>live_road_feed.sim</span><div class="dot-row"><span></span><span></span><span></span></div></div>
+        <canvas id="heroPreviewCanvas" width="560" height="360" style="width:100%;height:auto;"></canvas>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="section" id="about">
+  <div class="container">
+    <div class="eyebrow">Project</div>
+    <h2 class="section-title">Why road networks need higher fidelity</h2>
+    <p class="section-sub">Indian cities carry a denser, more mixed vehicle mix than most simulation engines are built for — bikes, autos, buses, trucks and cars sharing the same lane at once. RoadNet.sim models that mix directly, then applies AI-based signal and lane optimization on top of it, all computed live in this page.</p>
+    <div class="grid-3">
+      <div class="card" style="padding:20px;"><h4 style="margin-bottom:8px;">Mixed-vehicle physics</h4><p style="color:var(--text-dim); font-size:13.5px;">Cars, buses, trucks, bikes and autos each carry distinct speed, size and braking profiles.</p></div>
+      <div class="card" style="padding:20px;"><h4 style="margin-bottom:8px;">AI signal optimization</h4><p style="color:var(--text-dim); font-size:13.5px;">Green time adapts to live vehicle density at every junction, not a fixed timer.</p></div>
+      <div class="card" style="padding:20px;"><h4 style="margin-bottom:8px;">City-accurate presets</h4><p style="color:var(--text-dim); font-size:13.5px;">Chennai, Bengaluru, Mumbai, Delhi and Hyderabad ship with distinct density and road-size presets.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="model1">
+  <div class="container">
+    <div class="model-head">
+      <div>
+        <div class="model-num">MODEL 01</div>
+        <h2 class="section-title">Traffic Congestion Simulation</h2>
+        <p class="section-sub" style="margin-bottom:0;">Cars, buses, trucks, bikes and autos moving on a live canvas road. Congestion emerges from vehicle density, road width and signal timing.</p>
+      </div>
+      <div class="timer-bar">⏱ <b id="simTimer">00:00</b> <button class="icon-btn btn-sm" id="pauseSim" title="Pause/Resume">⏸</button></div>
+    </div>
+
+    <div class="sim-grid">
+      <div class="card sim-controls">
+        <div class="ctrl-group">
+          <label>Vehicle Count <span id="vcVal">40</span></label>
+          <input type="range" id="vehicleCount" min="5" max="120" value="40">
+        </div>
+        <div class="ctrl-group">
+          <label>Road Width</label>
+          <div class="seg-btns" id="laneSeg">
+            <button data-lanes="2">2 Lane</button>
+            <button data-lanes="4" class="active">4 Lane</button>
+            <button data-lanes="6">6 Lane</button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <label>Signal Timing (sec) <span id="stVal">30</span></label>
+          <input type="range" id="signalTiming" min="10" max="60" value="30">
+        </div>
+        <div class="ctrl-group">
+          <label>Speed Control <span id="scVal">1.0x</span></label>
+          <input type="range" id="speedControl" min="0.3" max="2.5" value="1" step="0.1">
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary btn-sm" id="runSimBtn">Run Simulation</button>
+          <button class="btn btn-outline btn-sm" id="resetSimBtn">Reset</button>
+          <button class="btn btn-orange btn-sm" id="applyAiBtn">Apply AI Solution</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--text-faint); font-family:var(--font-mono); line-height:1.6;">
+          Shortcuts: <span class="kbd">Space</span> pause · <span class="kbd">R</span> reset · <span class="kbd">F</span> fullscreen
+        </div>
+      </div>
+
+      <div class="card sim-stage" id="simStageWrap">
+        <div class="stage-canvas-wrap">
+          <canvas id="trafficCanvas" class="sim-canvas" width="960" height="420"></canvas>
+          <button class="icon-btn btn-sm" id="fullscreenBtn" style="position:absolute; top:12px; right:12px;">⛶</button>
+        </div>
+        <div class="stage-footer">
+          <div class="stat-tile"><span>Average Speed</span><b class="green" id="statSpeed">0 km/h</b></div>
+          <div class="stat-tile"><span>Travel Time</span><b class="blue" id="statTravel">0 min</b></div>
+          <div class="stat-tile"><span>Congestion</span><b class="orange" id="statCongestion">0%</b></div>
+          <div class="stat-tile"><span>CO₂ Emission</span><b class="red" id="statCo2">0 kg/h</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="model2">
+  <div class="container">
+    <div class="model-num">MODEL 02</div>
+    <h2 class="section-title">AI Traffic Optimization</h2>
+    <p class="section-sub">Press <b>Apply AI Solution</b> on Model 01 — the engine widens lanes, retimes signals and recomputes speed live. This panel freezes the before/after snapshot of that run.</p>
+    <div class="card">
+      <div class="compare-row">
+        <div class="compare-col before">
+          <h4>Before Optimization</h4>
+          <div class="compare-metric"><span>Average Speed</span><b id="beforeSpeed">—</b></div>
+          <div class="compare-metric"><span>Travel Time</span><b id="beforeTravel">—</b></div>
+          <div class="compare-metric"><span>Congestion</span><b id="beforeCongestion">—</b></div>
+        </div>
+        <div class="compare-col after">
+          <h4>After Optimization</h4>
+          <div class="compare-metric"><span>Average Speed</span><b id="afterSpeed" style="color:var(--green);">—</b></div>
+          <div class="compare-metric"><span>Travel Time</span><b id="afterTravel" style="color:var(--green);">—</b></div>
+          <div class="compare-metric"><span>Congestion</span><b id="afterCongestion" style="color:var(--green);">—</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="model3">
+  <div class="container">
+    <div class="model-num">MODEL 03</div>
+    <h2 class="section-title">Road Network Generator</h2>
+    <p class="section-sub">Describe a stretch of road and generate its network layout — junctions, flyovers, signals and roundabouts placed procedurally along it.</p>
+    <div class="sim-grid">
+      <div class="card sim-controls">
+        <div class="ctrl-group"><label>Road Length (km)</label><input type="number" id="netLength" value="12" min="1" max="60"></div>
+        <div class="ctrl-group"><label>Number of Junctions</label><input type="number" id="netJunctions" value="6" min="0" max="20"></div>
+        <div class="ctrl-group"><label>Flyovers</label><input type="number" id="netFlyovers" value="2" min="0" max="8"></div>
+        <div class="ctrl-group"><label>Traffic Signals</label><input type="number" id="netSignals" value="5" min="0" max="20"></div>
+        <div class="ctrl-group"><label>Roundabouts</label><input type="number" id="netRoundabouts" value="2" min="0" max="8"></div>
+        <button class="btn btn-primary btn-sm" id="generateNetBtn">Generate Network</button>
+      </div>
+      <div class="card sim-stage">
+        <div class="stage-canvas-wrap">
+          <canvas id="networkCanvas" class="sim-canvas" width="960" height="420"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="model4">
+  <div class="container">
+    <div class="model-num">MODEL 04</div>
+    <h2 class="section-title">Smart Signal Controller</h2>
+    <p class="section-sub">Signals cycle Green → Yellow → Red automatically. Green duration stretches or shrinks live as vehicle density at the junction changes.</p>
+    <div class="sim-grid">
+      <div class="card sim-controls">
+        <div class="ctrl-group">
+          <label>Approaching Density <span id="densVal">Medium</span></label>
+          <input type="range" id="densitySlider" min="0" max="100" value="45">
+        </div>
+        <div class="ctrl-group" style="font-size:12.5px; color:var(--text-dim); font-family:var(--font-mono);">
+          Base green time: 15s<br>Adaptive green time: <b id="adaptGreen" style="color:var(--green);">15s</b>
+        </div>
+        <div class="btn-row"><button class="btn btn-outline btn-sm" id="signalPauseBtn">Pause</button></div>
+      </div>
+      <div class="card sim-stage">
+        <div class="stage-canvas-wrap">
+          <canvas id="signalCanvas" class="sim-canvas" width="960" height="380"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="model5">
+  <div class="container">
+    <div class="model-num">MODEL 05</div>
+    <h2 class="section-title">Route Optimization</h2>
+    <p class="section-sub">Three candidate routes, each with distance and live time-in-traffic. The fastest route is highlighted and driven by an animated vehicle.</p>
+    <div class="grid-3" id="routeCards">
+      <div class="card route-card" data-route="A"><div class="rtag">FASTEST</div><div class="rname">ROUTE A</div><div class="rtime">38 min</div><div class="rdist">15 km · via Anna Salai</div></div>
+      <div class="card route-card" data-route="B"><div class="rtag">FASTEST</div><div class="rname">ROUTE B</div><div class="rtime">24 min</div><div class="rdist">13 km · via Inner Ring Rd</div></div>
+      <div class="card route-card" data-route="C"><div class="rtag">FASTEST</div><div class="rname">ROUTE C</div><div class="rtime">30 min</div><div class="rdist">18 km · via OMR</div></div>
+    </div>
+    <div class="card sim-stage" style="margin-top:18px;">
+      <div class="stage-canvas-wrap">
+        <canvas id="routeCanvas" class="sim-canvas" width="960" height="300"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="model6">
+  <div class="container">
+    <div class="model-num">MODEL 06</div>
+    <h2 class="section-title">Accident Hotspot Detection</h2>
+    <p class="section-sub">Click any marker on the map to see why it's flagged and the AI-suggested fix.</p>
+    <div class="grid-2">
+      <div class="card hotspot-map" id="hotspotMap" style="height:380px;"></div>
+      <div>
+        <div class="card hotspot-panel" id="hotspotPanel">
+          <div class="tag" id="hsRisk">RISK</div>
+          <h3 id="hsTitle" style="margin-bottom:12px;">Select a hotspot</h3>
+          <div class="compare-metric"><span>Traffic Density</span><b id="hsDensity">—</b></div>
+          <div class="compare-metric"><span>Reason</span><b id="hsReason">—</b></div>
+          <div class="compare-metric"><span>AI Suggested Solution</span><b id="hsSolution" style="color:var(--green);">—</b></div>
+        </div>
+        <div class="card" style="padding:18px; margin-top:14px;" id="hotspotHint">
+          <p style="color:var(--text-dim); font-size:13.5px;">Green = Low risk · Orange = Medium risk · Red = High risk. High-risk points pulse continuously.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="model7">
+  <div class="container">
+    <div class="model-num">MODEL 07</div>
+    <h2 class="section-title">Traffic Density Heatmap</h2>
+    <p class="section-sub">Each road segment recolors live as vehicles enter and clear it — green through red.</p>
+    <div class="card" style="padding:20px;" id="heatmapWrap"></div>
+  </div>
+</section>
+
+<section class="section alt" id="model8">
+  <div class="container">
+    <div class="model-num">MODEL 08</div>
+    <h2 class="section-title">Before vs After Comparison</h2>
+    <p class="section-sub">A split-screen replay of the same road, unoptimized on the left and AI-optimized on the right, running simultaneously.</p>
+    <div class="card">
+      <div class="compare-row" style="grid-template-columns:1fr 1fr;">
+        <div>
+          <div class="stage-canvas-wrap" style="border-radius:var(--radius-sm) var(--radius-sm) 0 0;"><canvas id="beforeCanvas" class="sim-canvas" width="470" height="260"></canvas></div>
+          <div class="stage-footer" style="grid-template-columns:repeat(2,1fr);">
+            <div class="stat-tile"><span>Speed</span><b class="red" id="bcSpeed">—</b></div>
+            <div class="stat-tile"><span>Congestion</span><b class="red" id="bcCong">—</b></div>
+          </div>
+        </div>
+        <div>
+          <div class="stage-canvas-wrap" style="border-radius:var(--radius-sm) var(--radius-sm) 0 0;"><canvas id="afterCanvas" class="sim-canvas" width="470" height="260"></canvas></div>
+          <div class="stage-footer" style="grid-template-columns:repeat(2,1fr);">
+            <div class="stat-tile"><span>Speed</span><b class="green" id="acSpeed">—</b></div>
+            <div class="stat-tile"><span>Congestion</span><b class="green" id="acCong">—</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="model9">
+  <div class="container">
+    <div class="model-num">MODEL 09</div>
+    <h2 class="section-title">Live Dashboard</h2>
+    <p class="section-sub">Every card below updates once per second from the running simulation.</p>
+    <div class="grid-4" id="dashCards" style="grid-template-columns:repeat(4,1fr);">
+      <div class="card dash-card"><span class="dlabel">Vehicles</span><span class="dvalue" id="dVehicles">0</span><span class="dtrend up" id="dVehiclesT">—</span></div>
+      <div class="card dash-card"><span class="dlabel">Road Capacity</span><span class="dvalue" id="dCapacity">0%</span><span class="dtrend" id="dCapacityT">—</span></div>
+      <div class="card dash-card"><span class="dlabel">Average Speed</span><span class="dvalue" id="dSpeed">0 km/h</span><span class="dtrend" id="dSpeedT">—</span></div>
+      <div class="card dash-card"><span class="dlabel">Congestion</span><span class="dvalue" id="dCong">0%</span><span class="dtrend" id="dCongT">—</span></div>
+      <div class="card dash-card"><span class="dlabel">Travel Time</span><span class="dvalue" id="dTravel">0 min</span><span class="dtrend" id="dTravelT">—</span></div>
+      <div class="card dash-card"><span class="dlabel">Fuel Consumption</span><span class="dvalue" id="dFuel">0 L/h</span><span class="dtrend" id="dFuelT">—</span></div>
+      <div class="card dash-card"><span class="dlabel">CO₂ Emission</span><span class="dvalue" id="dCo2">0 kg/h</span><span class="dtrend" id="dCo2T">—</span></div>
+      <div class="card dash-card"><span class="dlabel">Simulation Time</span><span class="dvalue" id="dTime">00:00</span><span class="dtrend" id="dTimeT">running</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="model10">
+  <div class="container">
+    <div class="model-num">MODEL 10</div>
+    <h2 class="section-title">Traffic Graphs</h2>
+    <p class="section-sub">Live charts driven by the same simulation engine.</p>
+    <div class="grid-3">
+      <div class="card chart-card"><h4>Traffic Density (Live)</h4><div class="chart-wrap"><canvas id="lineChart"></canvas></div></div>
+      <div class="card chart-card"><h4>Vehicle Count by Type</h4><div class="chart-wrap"><canvas id="barChart"></canvas></div></div>
+      <div class="card chart-card"><h4>Vehicle Type Share</h4><div class="chart-wrap"><canvas id="pieChart"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="model11">
+  <div class="container">
+    <div class="model-num">MODEL 11</div>
+    <h2 class="section-title">Simulation Report</h2>
+    <p class="section-sub">Generate a full report from the current simulation state and download it as a PDF.</p>
+    <div class="grid-2">
+      <div class="card" style="padding:20px;">
+        <button class="btn btn-primary" id="generateReportBtn">Generate Report</button>
+        <button class="btn btn-outline" id="downloadReportBtn" disabled>Download PDF</button>
+        <div id="reportPreview" style="margin-top:20px; font-family:var(--font-mono); font-size:13px; color:var(--text-dim); display:none;">
+          <div class="compare-metric"><span>Date</span><b id="rpDate">—</b></div>
+          <div class="compare-metric"><span>Vehicle Count</span><b id="rpVehicles">—</b></div>
+          <div class="compare-metric"><span>Road Width</span><b id="rpRoad">—</b></div>
+          <div class="compare-metric"><span>Signal Timing</span><b id="rpSignal">—</b></div>
+          <div class="compare-metric"><span>Congestion</span><b id="rpCong">—</b></div>
+          <div class="compare-metric"><span>Average Speed</span><b id="rpSpeed">—</b></div>
+          <div class="compare-metric"><span>Travel Time</span><b id="rpTravel">—</b></div>
+          <div class="compare-metric"><span>Fuel Saved</span><b id="rpFuel" style="color:var(--green);">—</b></div>
+          <div class="compare-metric"><span>AI Recommendation</span><b id="rpRec" style="color:var(--blue-soft);">—</b></div>
+        </div>
+      </div>
+      <div class="card" style="padding:20px; color:var(--text-dim); font-size:13.5px;">
+        <h4 style="color:var(--text); margin-bottom:10px;">What's in the report</h4>
+        <p>The report snapshots Model 01's live parameters and metrics, adds the AI recommendation from Model 02, and estimates fuel saved from optimization. Click <b>Generate Report</b> first, then <b>Download PDF</b>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="model12">
+  <div class="container">
+    <div class="model-num">MODEL 12</div>
+    <h2 class="section-title">Indian Smart City Demo</h2>
+    <p class="section-sub">Switch cities to load their road size, vehicle density and live traffic statistics into Model 01's engine.</p>
+    <div class="city-tabs" id="cityTabs">
+      <button data-city="Chennai" class="active">Chennai</button>
+      <button data-city="Bengaluru">Bengaluru</button>
+      <button data-city="Mumbai">Mumbai</button>
+      <button data-city="Delhi">Delhi</button>
+      <button data-city="Hyderabad">Hyderabad</button>
+    </div>
+    <div class="grid-4">
+      <div class="card dash-card"><span class="dlabel">Road Width</span><span class="dvalue" id="cityRoad">4 Lane</span></div>
+      <div class="card dash-card"><span class="dlabel">Vehicle Density</span><span class="dvalue" id="cityDensity">High</span></div>
+      <div class="card dash-card"><span class="dlabel">Avg. Congestion</span><span class="dvalue" id="cityCong">—</span></div>
+      <div class="card dash-card"><span class="dlabel">Peak Hour Speed</span><span class="dvalue" id="citySpeed">—</span></div>
+    </div>
+    <p style="margin-top:14px; font-size:12.5px; color:var(--text-faint); font-family:var(--font-mono);">Selecting a city loads its preset directly into Model 01 above — scroll up to watch it run.</p>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="container">
+    <div class="eyebrow">Support</div>
+    <h2 class="section-title">Frequently asked questions</h2>
+    <div id="faqList" style="max-width:780px;"></div>
+  </div>
+</section>
+
+<section class="section alt" id="contact">
+  <div class="container contact-grid">
+    <div>
+      <div class="eyebrow">Contact</div>
+      <h2 class="section-title">Talk to the team</h2>
+      <p class="section-sub" style="margin-bottom:0;">Questions about the simulation engine, data sources, or deploying this for a real corridor — send a note.</p>
+    </div>
+    <form class="card contact-form" id="contactForm" style="padding:24px;">
+      <div class="ctrl-group"><label style="text-transform:none; font-family:var(--font-body);">Name</label><input type="text" id="cName" required></div>
+      <div class="ctrl-group"><label style="text-transform:none; font-family:var(--font-body);">Email</label><input type="email" id="cEmail" required></div>
+      <div class="ctrl-group"><label style="text-transform:none; font-family:var(--font-body);">Message</label><textarea id="cMessage" rows="4" required></textarea></div>
+      <button type="submit" class="btn btn-primary">Submit</button>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="container footer-inner">
+    <span style="font-family:var(--font-mono); font-size:12.5px; color:var(--text-faint);">RoadNet.sim — High-Fidelity Road Network Modeling</span>
+    <div class="footer-links">
+      <span>Developed by RoadNet Labs</span>
+      <span id="footerYear"></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ============ UTILITIES ============ */
+const $ = (sel,root=document)=>root.querySelector(sel);
+const $$ = (sel,root=document)=>[...root.querySelectorAll(sel)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+function fmtTime(sec){
+  sec=Math.max(0,Math.floor(sec));
+  const m=String(Math.floor(sec/60)).padStart(2,'0');
+  const s=String(sec%60).padStart(2,'0');
+  return `${m}:${s}`;
+}
+let soundOn=true;
+let audioCtx=null;
+function beep(freq=440,dur=0.06,vol=0.05){
+  if(!soundOn) return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator();
+    const g=audioCtx.createGain();
+    o.frequency.value=freq; o.type='sine';
+    g.gain.value=vol;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+dur);
+    o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+function showToast(msg){
+  const t=$('#toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  clearTimeout(showToast._h);
+  showToast._h=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ============ THEME / SOUND / NAV ============ */
+$('#themeToggle').addEventListener('click',()=>{
+  const body=document.body;
+  const next = body.dataset.theme==='dark' ? 'light':'dark';
+  body.dataset.theme=next;
+  $('#themeToggle').textContent = next==='dark' ? '🌙':'☀️';
+  beep(500,0.05,0.03);
+});
+$('#soundToggle').addEventListener('click',()=>{
+  soundOn=!soundOn;
+  $('#soundToggle').textContent = soundOn ? '🔊':'🔇';
+  if(soundOn) beep(600,0.06,0.05);
+});
+$('#navToggle').addEventListener('click',()=>{
+  const nl=$('#navLinks');
+  nl.style.display = nl.style.display==='flex' ? 'none':'flex';
+  nl.style.cssText += 'position:absolute;top:60px;left:0;right:0;background:var(--bg);flex-direction:column;padding:16px 24px;border-bottom:1px solid var(--border);gap:14px;';
+});
+
+/* ============ FADE-IN ON SCROLL ============ */
+window.addEventListener('DOMContentLoaded',()=>{
+  $$('.card, .section-title').forEach(el=>el.classList.add('fade-in'));
+  const io=new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target);} });
+  },{threshold:0.12});
+  $$('.fade-in').forEach(el=>io.observe(el));
+  $('#footerYear').textContent = new Date().getFullYear();
+});
+
+/* ============ HERO BACKGROUND CANVAS (signature animated road grid) ============ */
+(function heroBg(){
+  const c=$('#heroCanvas'); const ctx=c.getContext('2d');
+  function resize(){ c.width=c.parentElement.offsetWidth; c.height=c.parentElement.offsetHeight; }
+  resize(); window.addEventListener('resize',resize);
+  const roads=[];
+  const roadCount=7;
+  for(let i=0;i<roadCount;i++){
+    roads.push({ y: (i+0.5)/roadCount, dots:[] });
+  }
+  roads.forEach(r=>{
+    const n=5+Math.floor(Math.random()*4);
+    for(let i=0;i<n;i++) r.dots.push({ t:Math.random(), speed:0.02+Math.random()*0.05, dir: Math.random()>0.5?1:-1 });
+  });
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.strokeStyle='rgba(59,111,237,0.14)';
+    ctx.lineWidth=1;
+    // grid verticals
+    for(let x=0;x<c.width;x+=70){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,c.height); ctx.stroke(); }
+    roads.forEach(r=>{
+      const y=r.y*c.height;
+      ctx.strokeStyle='rgba(147,162,201,0.16)';
+      ctx.lineWidth=2;
+      ctx.setLineDash([10,8]);
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(c.width,y); ctx.stroke();
+      ctx.setLineDash([]);
+      r.dots.forEach(d=>{
+        d.t += d.speed*0.01*d.dir;
+        if(d.t>1) d.t=0; if(d.t<0) d.t=1;
+        const x=d.t*c.width;
+        ctx.fillStyle = d.dir===1 ? 'rgba(38,194,129,0.85)' : 'rgba(245,165,36,0.85)';
+        ctx.beginPath(); ctx.arc(x,y,3.4,0,Math.PI*2); ctx.fill();
+      });
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ============ HERO PREVIEW MINI SIM ============ */
+(function heroPreview(){
+  const c=$('#heroPreviewCanvas'); const ctx=c.getContext('2d');
+  const lanes=4;
+  const vs=[];
+  const colors=['#3b6fed','#26c281','#f5a524','#ef4b56'];
+  for(let i=0;i<26;i++){
+    vs.push({x:Math.random()*c.width, lane:Math.floor(Math.random()*lanes), speed:1+Math.random()*2.2, color:colors[i%colors.length], dir: (Math.floor(Math.random()*lanes))<lanes/2?1:-1});
+  }
+  function laneY(l){ const top=c.height*0.15, bot=c.height*0.88; return top+((bot-top)/lanes)*l+((bot-top)/lanes)/2; }
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.fillStyle='#0b1730'; ctx.fillRect(0,0,c.width,c.height);
+    for(let i=1;i<lanes;i++){
+      const y=c.height*0.15 + ((c.height*0.73)/lanes)*i;
+      ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.setLineDash([8,6]); ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(c.width,y); ctx.stroke(); ctx.setLineDash([]);
+    }
+    vs.forEach(v=>{
+      v.x += v.speed*v.dir;
+      if(v.x>c.width+20) v.x=-20; if(v.x<-20) v.x=c.width+20;
+      const y=laneY(v.lane);
+      ctx.fillStyle=v.color;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(v.x,y-5,20,10,3) : ctx.rect(v.x,y-5,20,10);
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ============ STATS FORMULA (shared) ============ */
+function computeStats(vehicleCount, lanes, signalTiming, aiApplied){
+  const capacityPerLane=14;
+  const totalCapacity=lanes*capacityPerLane;
+  let density=vehicleCount/totalCapacity;
+  const freeFlow=54;
+  const signalFactor=clamp(signalTiming/45,0.45,1.3);
+  let effDensity= aiApplied ? density*0.5 : density;
+  let speed=freeFlow*clamp(1-effDensity*0.68,0.12,1)*clamp(0.7+signalFactor*0.4,0.5,1.25);
+  if(aiApplied) speed*=1.2;
+  speed=clamp(speed,6,58);
+  let congestion=clamp((1-speed/freeFlow)*100 + effDensity*16,0,100);
+  const distanceKm=10;
+  let travelTime=(distanceKm/speed)*60;
+  let co2=vehicleCount*0.14*(0.55+congestion/100);
+  return {speed,congestion,travelTime,co2,density};
+}
+
+/* ============ TRAFFIC SIM ENGINE (Model 1) ============ */
+const VEHICLE_TYPES=[
+  {type:'Bike', w:15,h:7,color:'#26c281', base:1.9, share:0.30},
+  {type:'Car', w:32,h:14,color:'#3b6fed', base:1.55, share:0.32},
+  {type:'Auto Rickshaw', w:23,h:13,color:'#f5a524', base:1.25, share:0.16},
+  {type:'Bus', w:56,h:17,color:'#ef4b56', base:1.0, share:0.11},
+  {type:'Truck', w:52,h:17,color:'#aeb6cc', base:0.9, share:0.11},
+];
+
+class TrafficSim{
+  constructor(canvas){
+    this.canvas=canvas; this.ctx=canvas.getContext('2d');
+    this.vehicleCount=40; this.lanes=4; this.signalTiming=30; this.speedMult=1;
+    this.aiApplied=false; this.running=false; this.elapsed=0;
+    this.signalPhase='green'; this.signalClock=0;
+    this.stats={speed:0,congestion:0,travelTime:0,co2:0,density:0};
+    this.vehicles=[];
+    this.buildVehicles();
+    this.lastTs=null;
+    this._raf=null;
+    this.onTick=null;
+  }
+  buildVehicles(){
+    this.vehicles=[];
+    let pool=[];
+    VEHICLE_TYPES.forEach(t=>{ const n=Math.round(this.vehicleCount*t.share); for(let i=0;i<n;i++) pool.push(t); });
+    while(pool.length<this.vehicleCount) pool.push(VEHICLE_TYPES[1]);
+    pool=pool.slice(0,this.vehicleCount);
+    pool.sort(()=>Math.random()-0.5);
+    for(let i=0;i<pool.length;i++){
+      const t=pool[i];
+      const lane=Math.floor(Math.random()*this.lanes);
+      const dir = lane < this.lanes/2 ? 1 : -1;
+      this.vehicles.push({...t, lane, dir, x:Math.random()*(this.canvas.width||960), px:2});
+    }
+  }
+  setParams({vehicleCount,lanes,signalTiming,speedMult}){
+    let rebuild=false;
+    if(vehicleCount!==undefined && vehicleCount!==this.vehicleCount){ this.vehicleCount=vehicleCount; rebuild=true; }
+    if(lanes!==undefined && lanes!==this.lanes){ this.lanes=lanes; rebuild=true; }
+    if(signalTiming!==undefined) this.signalTiming=signalTiming;
+    if(speedMult!==undefined) this.speedMult=speedMult;
+    if(rebuild) this.buildVehicles();
+  }
+  laneY(lane){
+    const h=this.canvas.height;
+    const top=h*0.14, bot=h*0.86;
+    const laneH=(bot-top)/this.lanes;
+    return top+laneH*lane+laneH/2;
+  }
+  reset(){
+    this.aiApplied=false; this.elapsed=0; this.signalPhase='green'; this.signalClock=0;
+    this.buildVehicles();
+    this.draw();
+  }
+  applyAI(){
+    this.aiApplied=true;
+    this.lanes=Math.min(6,this.lanes+2);
+    this.signalTiming=45;
+    this.buildVehicles();
+  }
+  start(){ if(this.running) return; this.running=true; this.lastTs=null; this._raf=requestAnimationFrame(this.loop.bind(this)); }
+  pause(){ this.running=false; if(this._raf) cancelAnimationFrame(this._raf); }
+  loop(ts){
+    if(!this.running) return;
+    if(this.lastTs==null) this.lastTs=ts;
+    const dt=Math.min(0.05,(ts-this.lastTs)/1000);
+    this.lastTs=ts;
+    this.elapsed+=dt;
+    this.update(dt);
+    this.draw();
+    this._raf=requestAnimationFrame(this.loop.bind(this));
+  }
+  update(dt){
+    this.stats=computeStats(this.vehicleCount,this.lanes,this.signalTiming,this.aiApplied);
+    // signal cycle
+    const greenLen=this.signalTiming, yellowLen=3, redLen=Math.max(8,this.signalTiming*0.65);
+    this.signalClock+=dt;
+    if(this.signalPhase==='green' && this.signalClock>greenLen){ this.signalPhase='yellow'; this.signalClock=0; beep(700,0.04,0.02); }
+    else if(this.signalPhase==='yellow' && this.signalClock>yellowLen){ this.signalPhase='red'; this.signalClock=0; }
+    else if(this.signalPhase==='red' && this.signalClock>redLen){ this.signalPhase='green'; this.signalClock=0; beep(880,0.05,0.03); }
+    const w=this.canvas.width;
+    const signalX=w*0.78;
+    const pxPerKmh = (w/900) * 2.6;
+    this.vehicles.forEach(v=>{
+      const typeSpeed=this.stats.speed*v.base*pxPerKmh*this.speedMult;
+      let target=typeSpeed;
+      if(v.dir===1){
+        const distToSignal=signalX-v.x;
+        if(this.signalPhase!=='green' && distToSignal>-10 && distToSignal<70){
+          target*=0.04;
+        }
+      }
+      v.px=lerp(v.px,target,0.08);
+      v.x+=v.px*v.dir*dt*60/60;
+      if(v.x>w+60) v.x=-60;
+      if(v.x<-60) v.x=w+60;
+    });
+  }
+  draw(){
+    const ctx=this.ctx, w=this.canvas.width, h=this.canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle='#05060c';
+    const bgGrad=ctx.createLinearGradient(0,0,0,h);
+    bgGrad.addColorStop(0,'#0b1226'); bgGrad.addColorStop(1,'#05070f');
+    ctx.fillStyle=bgGrad; ctx.fillRect(0,0,w,h);
+    const top=h*0.14, bot=h*0.86;
+    ctx.fillStyle='#161f38';
+    ctx.fillRect(0,top,w,bot-top);
+    for(let i=1;i<this.lanes;i++){
+      const y=top+((bot-top)/this.lanes)*i;
+      ctx.strokeStyle= i===this.lanes/2 ? 'rgba(245,165,36,0.55)' : 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = i===this.lanes/2 ? 2.5:1.5;
+      ctx.setLineDash(i===this.lanes/2? []:[10,8]);
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // signal pole
+    const signalX=w*0.78;
+    ctx.fillStyle='#2a3454'; ctx.fillRect(signalX-2,top-26,4,26);
+    const colorMap={green:'#26c281',yellow:'#f5a524',red:'#ef4b56'};
+    ['red','yellow','green'].forEach((ph,i)=>{
+      ctx.beginPath(); ctx.arc(signalX,top-26+6+i*8,3.4,0,Math.PI*2);
+      ctx.fillStyle = ph===this.signalPhase ? colorMap[ph]:'rgba(255,255,255,0.08)';
+      ctx.fill();
+    });
+    ctx.strokeStyle='rgba(245,165,36,0.4)'; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(signalX,top); ctx.lineTo(signalX,bot); ctx.stroke(); ctx.setLineDash([]);
+    // vehicles
+    this.vehicles.forEach(v=>{
+      const y=this.laneY(v.lane);
+      ctx.save();
+      ctx.translate(v.x,y);
+      if(v.dir===-1) ctx.scale(-1,1);
+      ctx.fillStyle=v.color;
+      const rw=v.w, rh=v.h;
+      if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(-rw/2,-rh/2,rw,rh,3); ctx.fill(); }
+      else ctx.fillRect(-rw/2,-rh/2,rw,rh);
+      ctx.fillStyle='rgba(255,255,255,0.55)';
+      ctx.fillRect(rw/2-4,-rh/2+2,2,rh-4);
+      ctx.restore();
+    });
+    // labels
+    ctx.fillStyle='rgba(255,255,255,0.5)';
+    ctx.font='11px monospace';
+    ctx.fillText(`${this.lanes} LANE ROAD`,10,top-8);
+    ctx.fillText(this.signalPhase.toUpperCase(),signalX-14,top-32);
+  }
+}
+
+const sim1 = new TrafficSim($('#trafficCanvas'));
+sim1.draw();
+
+/* Model1 UI hookup */
+const vehicleCountEl=$('#vehicleCount'), vcVal=$('#vcVal');
+const signalTimingEl=$('#signalTiming'), stVal=$('#stVal');
+const speedControlEl=$('#speedControl'), scVal=$('#scVal');
+vehicleCountEl.addEventListener('input',e=>{ vcVal.textContent=e.target.value; sim1.setParams({vehicleCount:+e.target.value}); if(!sim1.running) sim1.draw(); });
+signalTimingEl.addEventListener('input',e=>{ stVal.textContent=e.target.value; sim1.setParams({signalTiming:+e.target.value}); });
+speedControlEl.addEventListener('input',e=>{ scVal.textContent=(+e.target.value).toFixed(1)+'x'; sim1.setParams({speedMult:+e.target.value}); });
+$$('#laneSeg button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    $$('#laneSeg button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    sim1.setParams({lanes:+btn.dataset.lanes});
+    if(!sim1.running) sim1.draw();
+  });
+});
+
+let simTimerInterval=null;
+function updateStatDisplays(){
+  const s=sim1.stats;
+  $('#statSpeed').textContent=`${s.speed.toFixed(1)} km/h`;
+  $('#statTravel').textContent=`${s.travelTime.toFixed(1)} min`;
+  $('#statCongestion').textContent=`${s.congestion.toFixed(0)}%`;
+  $('#statCo2').textContent=`${s.co2.toFixed(1)} kg/h`;
+  $('#simTimer').textContent=fmtTime(sim1.elapsed);
+}
+
+$('#runSimBtn').addEventListener('click',()=>{
+  sim1.start();
+  showToast('Simulation running');
+});
+$('#resetSimBtn').addEventListener('click',()=>{
+  sim1.pause(); sim1.reset();
+  vehicleCountEl.value=40; vcVal.textContent=40;
+  signalTimingEl.value=30; stVal.textContent=30;
+  speedControlEl.value=1; scVal.textContent='1.0x';
+  $$('#laneSeg button').forEach(b=>b.classList.toggle('active',b.dataset.lanes==='4'));
+  sim1.setParams({vehicleCount:40,lanes:4,signalTiming:30,speedMult:1});
+  updateStatDisplays();
+  showToast('Simulation reset');
+});
+$('#pauseSim').addEventListener('click',()=>{
+  if(sim1.running){ sim1.pause(); $('#pauseSim').textContent='▶'; }
+  else { sim1.start(); $('#pauseSim').textContent='⏸'; }
+});
+$('#fullscreenBtn').addEventListener('click',()=>{
+  const el=$('#simStageWrap');
+  if(!document.fullscreenElement) el.requestFullscreen?.();
+  else document.exitFullscreen?.();
+});
+document.addEventListener('keydown',(e)=>{
+  if(['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
+  if(e.code==='Space'){ e.preventDefault(); $('#pauseSim').click(); }
+  if(e.key.toLowerCase()==='r'){ $('#resetSimBtn').click(); }
+  if(e.key.toLowerCase()==='f'){ $('#fullscreenBtn').click(); }
+});
+
+/* Model2: Apply AI + before/after snapshot */
+$('#applyAiBtn').addEventListener('click',()=>{
+  const before=computeStats(sim1.vehicleCount, sim1.lanes, sim1.signalTiming, false);
+  $('#beforeSpeed').textContent=`${before.speed.toFixed(1)} km/h`;
+  $('#beforeTravel').textContent=`${before.travelTime.toFixed(1)} min`;
+  $('#beforeCongestion').textContent=`${before.congestion.toFixed(0)}%`;
+  sim1.applyAI();
+  if(!sim1.running) sim1.start();
+  $$('#laneSeg button').forEach(b=>b.classList.toggle('active', +b.dataset.lanes===sim1.lanes));
+  signalTimingEl.value=sim1.signalTiming; stVal.textContent=sim1.signalTiming;
+  setTimeout(()=>{
+    const after=computeStats(sim1.vehicleCount, sim1.lanes, sim1.signalTiming, true);
+    $('#afterSpeed').textContent=`${after.speed.toFixed(1)} km/h`;
+    $('#afterTravel').textContent=`${after.travelTime.toFixed(1)} min`;
+    $('#afterCongestion').textContent=`${after.congestion.toFixed(0)}%`;
+    showToast('AI solution applied — lanes widened, signal retimed');
+    beep(950,0.12,0.04);
+  },300);
+});
+
+/* Master ticker: updates stat displays, hero stats, dashboard, charts, heatmap */
+let heroVehiclesShown=0;
+setInterval(()=>{
+  updateStatDisplays();
+  heroVehiclesShown = lerp(heroVehiclesShown, sim1.running? sim1.vehicleCount*37 : sim1.vehicleCount*12, 0.05);
+  $('#heroStat1').textContent = `${sim1.aiApplied? Math.round(clamp((computeStats(sim1.vehicleCount,4,30,false).congestion-sim1.stats.congestion)/Math.max(1,computeStats(sim1.vehicleCount,4,30,false).congestion)*100,0,80)):0}%`;
+  $('#heroStat2').textContent = Math.round(heroVehiclesShown).toLocaleString('en-IN');
+}, 200);
+
+/* ============ MODEL 3: ROAD NETWORK GENERATOR ============ */
+const netCanvas=$('#networkCanvas'), netCtx=netCanvas.getContext('2d');
+function generateNetwork(){
+  const length=+$('#netLength').value||10;
+  const junctions=+$('#netJunctions').value||0;
+  const flyovers=+$('#netFlyovers').value||0;
+  const signals=+$('#netSignals').value||0;
+  const roundabouts=+$('#netRoundabouts').value||0;
+  const w=netCanvas.width, h=netCanvas.height;
+  netCtx.clearRect(0,0,w,h);
+  const grad=netCtx.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,'#0b1226'); grad.addColorStop(1,'#05070f');
+  netCtx.fillStyle=grad; netCtx.fillRect(0,0,w,h);
+  const roadY=h/2;
+  const padX=60;
+  netCtx.strokeStyle='#26314e'; netCtx.lineWidth=26;
+  netCtx.beginPath(); netCtx.moveTo(padX,roadY); netCtx.lineTo(w-padX,roadY); netCtx.stroke();
+  netCtx.strokeStyle='rgba(255,255,255,0.35)'; netCtx.lineWidth=2; netCtx.setLineDash([14,10]);
+  netCtx.beginPath(); netCtx.moveTo(padX,roadY); netCtx.lineTo(w-padX,roadY); netCtx.stroke(); netCtx.setLineDash([]);
+  netCtx.fillStyle='rgba(255,255,255,0.55)'; netCtx.font='12px monospace';
+  netCtx.fillText(`0 km`,padX-6,roadY+40);
+  netCtx.fillText(`${length} km`,w-padX-28,roadY+40);
+
+  const totalMarkers=junctions+flyovers+signals+roundabouts;
+  const positions=[];
+  for(let i=0;i<Math.max(totalMarkers,1);i++) positions.push(padX+ (i+1)*((w-2*padX)/(Math.max(totalMarkers,1)+1)));
+  positions.sort(()=>Math.random()-0.5);
+  let idx=0;
+  function place(n,drawFn){
+    for(let i=0;i<n;i++){ const x=positions[idx++]; if(x!==undefined) drawFn(x); }
+  }
+  place(junctions,(x)=>{
+    netCtx.fillStyle='#3b6fed';
+    netCtx.beginPath(); netCtx.arc(x,roadY,9,0,Math.PI*2); netCtx.fill();
+    netCtx.strokeStyle='#26314e'; netCtx.lineWidth=20;
+    netCtx.beginPath(); netCtx.moveTo(x,roadY-40); netCtx.lineTo(x,roadY+40); netCtx.stroke();
+    netCtx.fillStyle='rgba(255,255,255,0.5)'; netCtx.font='10px monospace';
+    netCtx.fillText('Junction',x-24,roadY-46);
+  });
+  place(flyovers,(x)=>{
+    netCtx.strokeStyle='#f5a524'; netCtx.lineWidth=8; netCtx.lineCap='round';
+    netCtx.beginPath(); netCtx.moveTo(x-45,roadY); netCtx.quadraticCurveTo(x,roadY-46,x+45,roadY); netCtx.stroke();
+    netCtx.fillStyle='rgba(255,255,255,0.5)'; netCtx.font='10px monospace';
+    netCtx.fillText('Flyover',x-20,roadY-52);
+  });
+  place(signals,(x)=>{
+    netCtx.fillStyle='#161f38'; netCtx.fillRect(x-6,roadY-58,12,26);
+    ['#ef4b56','#f5a524','#26c281'].forEach((c,i)=>{ netCtx.beginPath(); netCtx.arc(x,roadY-52+i*8,3,0,Math.PI*2); netCtx.fillStyle=c; netCtx.fill(); });
+    netCtx.fillStyle='rgba(255,255,255,0.5)'; netCtx.font='10px monospace';
+    netCtx.fillText('Signal',x-16,roadY-64);
+  });
+  place(roundabouts,(x)=>{
+    netCtx.strokeStyle='#26c281'; netCtx.lineWidth=6;
+    netCtx.beginPath(); netCtx.arc(x,roadY,16,0,Math.PI*2); netCtx.stroke();
+    netCtx.fillStyle='rgba(255,255,255,0.5)'; netCtx.font='10px monospace';
+    netCtx.fillText('Roundabout',x-30,roadY+34);
+  });
+}
+$('#generateNetBtn').addEventListener('click',()=>{ generateNetwork(); showToast('Network generated'); beep(720,0.05,0.03); });
+generateNetwork();
+
+/* ============ MODEL 4: SMART SIGNAL CONTROLLER ============ */
+const sigCanvas=$('#signalCanvas'), sigCtx=sigCanvas.getContext('2d');
+let sigState={phase:'green', clock:0, density:45, running:true};
+function adaptiveGreen(density){ return Math.round(15 + (density/100)*30); }
+$('#densitySlider').addEventListener('input',e=>{
+  sigState.density=+e.target.value;
+  $('#densVal').textContent = sigState.density<33?'Low': sigState.density<66?'Medium':'High';
+  $('#adaptGreen').textContent = adaptiveGreen(sigState.density)+'s';
+});
+$('#signalPauseBtn').addEventListener('click',()=>{
+  sigState.running=!sigState.running;
+  $('#signalPauseBtn').textContent = sigState.running?'Pause':'Resume';
+});
+let sigLast=null;
+function drawSignalModel(ts){
+  if(sigLast==null) sigLast=ts;
+  const dt=Math.min(0.05,(ts-sigLast)/1000); sigLast=ts;
+  if(sigState.running){
+    sigState.clock+=dt;
+    const green=adaptiveGreen(sigState.density), yellow=3, red=Math.max(10,green*0.8);
+    let limit = sigState.phase==='green'?green: sigState.phase==='yellow'?yellow:red;
+    if(sigState.clock>limit){
+      sigState.clock=0;
+      sigState.phase = sigState.phase==='green'?'yellow': sigState.phase==='yellow'?'red':'green';
+      beep(sigState.phase==='green'?880:600,0.05,0.02);
+    }
+  }
+  const w=sigCanvas.width,h=sigCanvas.height;
+  sigCtx.clearRect(0,0,w,h);
+  const grad=sigCtx.createLinearGradient(0,0,0,h); grad.addColorStop(0,'#0b1226'); grad.addColorStop(1,'#05070f');
+  sigCtx.fillStyle=grad; sigCtx.fillRect(0,0,w,h);
+  const cx=w/2, cy=h/2;
+  sigCtx.fillStyle='#161f38'; sigCtx.fillRect(0,cy-40,w,80); sigCtx.fillRect(cx-40,0,80,h);
+  sigCtx.strokeStyle='rgba(255,255,255,0.25)'; sigCtx.setLineDash([10,8]); sigCtx.lineWidth=2;
+  sigCtx.beginPath(); sigCtx.moveTo(0,cy); sigCtx.lineTo(w,cy); sigCtx.stroke();
+  sigCtx.beginPath(); sigCtx.moveTo(cx,0); sigCtx.lineTo(cx,h); sigCtx.stroke(); sigCtx.setLineDash([]);
+  const heads=[{x:cx-70,y:cy-70},{x:cx+70,y:cy-70},{x:cx-70,y:cy+70},{x:cx+70,y:cy+70}];
+  const colorMap={green:'#26c281',yellow:'#f5a524',red:'#ef4b56'};
+  heads.forEach((p,i)=>{
+    const activePhase = (i===0||i===3) ? sigState.phase : (sigState.phase==='green'?'red': sigState.phase==='red'?'green':'yellow');
+    sigCtx.fillStyle='#0e1526'; sigCtx.fillRect(p.x-10,p.y-24,20,48);
+    ['red','yellow','green'].forEach((ph,j)=>{
+      sigCtx.beginPath(); sigCtx.arc(p.x,p.y-16+j*16,6,0,Math.PI*2);
+      sigCtx.fillStyle = ph===activePhase ? colorMap[ph] : 'rgba(255,255,255,0.08)';
+      sigCtx.fill();
+    });
+  });
+  sigCtx.fillStyle='#fff'; sigCtx.font='bold 34px monospace'; sigCtx.textAlign='center';
+  const green=adaptiveGreen(sigState.density), yellow=3, red=Math.max(10,green*0.8);
+  let limit = sigState.phase==='green'?green: sigState.phase==='yellow'?yellow:red;
+  sigCtx.fillText(Math.max(0,Math.ceil(limit-sigState.clock))+'s', cx, cy+8);
+  sigCtx.font='11px monospace'; sigCtx.fillStyle='rgba(255,255,255,0.5)';
+  sigCtx.fillText(sigState.phase.toUpperCase(), cx, cy-14);
+  sigCtx.textAlign='left';
+  requestAnimationFrame(drawSignalModel);
+}
+requestAnimationFrame(drawSignalModel);
+
+/* ============ MODEL 5: ROUTE OPTIMIZATION ============ */
+const routes={
+  A:{dist:15,time:38,path:[[40,150],[220,60],[500,220],[900,140]]},
+  B:{dist:13,time:24,path:[[40,150],[300,240],[600,80],[900,150]]},
+  C:{dist:18,time:30,path:[[40,150],[260,90],[520,200],[750,100],[900,160]]}
+};
+let selectedRoute='B';
+const routeCanvas=$('#routeCanvas'), routeCtx=routeCanvas.getContext('2d');
+let routeProgress=0;
+function markBestRoute(){
+  let best=Object.keys(routes).reduce((a,b)=> routes[a].time<routes[b].time? a:b);
+  selectedRoute=best;
+  $$('.route-card').forEach(c=>c.classList.toggle('best', c.dataset.route===best));
+}
+markBestRoute();
+$$('.route-card').forEach(card=>{
+  card.addEventListener('click',()=>{
+    selectedRoute=card.dataset.route;
+    $$('.route-card').forEach(c=>c.classList.remove('best'));
+    card.classList.add('best');
+    routeProgress=0;
+    beep(660,0.05,0.03);
+  });
+});
+function pointOnPath(path,t){
+  const segCount=path.length-1;
+  const segT=t*segCount;
+  const i=clamp(Math.floor(segT),0,segCount-1);
+  const localT=segT-i;
+  const [x1,y1]=path[i], [x2,y2]=path[i+1];
+  return [lerp(x1,x2,localT), lerp(y1,y2,localT)];
+}
+function drawRoutes(){
+  const w=routeCanvas.width,h=routeCanvas.height;
+  routeCtx.clearRect(0,0,w,h);
+  const grad=routeCtx.createLinearGradient(0,0,0,h); grad.addColorStop(0,'#0b1226'); grad.addColorStop(1,'#05070f');
+  routeCtx.fillStyle=grad; routeCtx.fillRect(0,0,w,h);
+  Object.entries(routes).forEach(([key,r])=>{
+    routeCtx.beginPath();
+    r.path.forEach((p,i)=> i===0? routeCtx.moveTo(p[0],p[1]) : routeCtx.lineTo(p[0],p[1]));
+    routeCtx.strokeStyle = key===selectedRoute ? '#26c281' : 'rgba(255,255,255,0.18)';
+    routeCtx.lineWidth = key===selectedRoute ? 5 : 3;
+    routeCtx.stroke();
+  });
+  routeProgress+=0.0035;
+  if(routeProgress>1) routeProgress=0;
+  const [vx,vy]=pointOnPath(routes[selectedRoute].path, routeProgress);
+  routeCtx.fillStyle='#f5a524';
+  routeCtx.beginPath(); routeCtx.arc(vx,vy,7,0,Math.PI*2); routeCtx.fill();
+  routeCtx.strokeStyle='#fff2'; routeCtx.lineWidth=2; routeCtx.stroke();
+  requestAnimationFrame(drawRoutes);
+}
+drawRoutes();
+
+/* ============ MODEL 6: ACCIDENT HOTSPOT DETECTION ============ */
+const hotspots=[
+  {x:18,y:30,risk:'high', reason:'Blind Curve', density:'Very High', solution:'Construct Flyover'},
+  {x:38,y:65,risk:'medium', reason:'Poor Road Design', density:'Moderate', solution:'Increase Lane'},
+  {x:60,y:22,risk:'low', reason:'Well Signalled Junction', density:'Low', solution:'Routine Monitoring'},
+  {x:75,y:55,risk:'high', reason:'Traffic Density', density:'Very High', solution:'Add Signal'},
+  {x:88,y:75,risk:'medium', reason:'Missing Lane Markings', density:'Moderate', solution:'Increase Lane'},
+  {x:50,y:80,risk:'low', reason:'Roundabout Functioning Well', density:'Low', solution:'Routine Monitoring'},
+];
+const hmap=$('#hotspotMap');
+hotspots.forEach((hs,i)=>{
+  const d=document.createElement('div');
+  d.className=`hotspot-dot ${hs.risk==='high'?'high':hs.risk==='medium'?'med':'low'}`;
+  d.style.left=hs.x+'%'; d.style.top=hs.y+'%';
+  d.title=`Hotspot ${i+1}`;
+  d.addEventListener('click',()=>{
+    $('#hotspotPanel').classList.add('show');
+    const riskColor=hs.risk==='high'?'var(--red)':hs.risk==='medium'?'var(--orange)':'var(--green)';
+    const tag=$('#hsRisk'); tag.textContent=hs.risk.toUpperCase()+' RISK';
+    tag.style.background=riskColor; tag.style.color = hs.risk==='low' ? '#04150c':'#210404';
+    $('#hsTitle').textContent=`Hotspot ${i+1} — ${hs.reason}`;
+    $('#hsDensity').textContent=hs.density;
+    $('#hsReason').textContent=hs.reason;
+    $('#hsSolution').textContent=hs.solution;
+    beep(hs.risk==='high'?300:600,0.06,0.03);
+  });
+  hmap.appendChild(d);
+});
+
+/* ============ MODEL 7: TRAFFIC DENSITY HEATMAP ============ */
+const heatSegments=['MG Road','Ring Road North','Outer Bypass','Central Avenue','Airport Corridor','Industrial Belt'];
+const heatWrap=$('#heatmapWrap');
+const heatEls=heatSegments.map(name=>{
+  const row=document.createElement('div');
+  row.className='heat-road';
+  row.innerHTML=`<div class="fill"></div><div class="label"><span>${name}</span><span class="pct">0%</span></div>`;
+  heatWrap.appendChild(row);
+  return row;
+});
+function densityColor(pct){
+  if(pct<30) return '#26c281';
+  if(pct<55) return '#a3d13c';
+  if(pct<75) return '#f5a524';
+  return '#ef4b56';
+}
+function updateHeatmap(){
+  heatEls.forEach((row,i)=>{
+    const base=sim1.stats.congestion || 20;
+    const pct=clamp(base + Math.sin(Date.now()/1400+i)*18 + (i%3)*6,4,98);
+    row.querySelector('.fill').style.background=densityColor(pct);
+    row.querySelector('.fill').style.width='100%';
+    row.querySelector('.fill').style.opacity=0.85;
+    row.querySelector('.pct').textContent=pct.toFixed(0)+'%';
+  });
+}
+setInterval(updateHeatmap,700);
+updateHeatmap();
+
+/* ============ MODEL 8: BEFORE VS AFTER SPLIT SCREEN ============ */
+function makeMiniSim(canvas, aiApplied){
+  const ctx=canvas.getContext('2d');
+  let vs=[];
+  function build(){
+    vs=[];
+    const n=Math.round((sim1.vehicleCount)*(aiApplied?0.55:1));
+    for(let i=0;i<n;i++){
+      vs.push({x:Math.random()*canvas.width, lane:Math.floor(Math.random()*3), color: VEHICLE_TYPES[i%VEHICLE_TYPES.length].color});
+    }
+  }
+  build();
+  let lastCount=sim1.vehicleCount;
+  function draw(){
+    if(lastCount!==sim1.vehicleCount){ lastCount=sim1.vehicleCount; build(); }
+    const stats=computeStats(sim1.vehicleCount, aiApplied? Math.min(6,sim1.lanes+2): sim1.lanes, aiApplied?45:sim1.signalTiming, aiApplied);
+    const w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+    const grad=ctx.createLinearGradient(0,0,0,h); grad.addColorStop(0,'#0b1226'); grad.addColorStop(1,'#05070f');
+    ctx.fillStyle=grad; ctx.fillRect(0,0,w,h);
+    const top=h*0.2,bot=h*0.85,laneH=(bot-top)/3;
+    for(let i=1;i<3;i++){ ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.setLineDash([8,6]); ctx.beginPath(); ctx.moveTo(0,top+laneH*i); ctx.lineTo(w,top+laneH*i); ctx.stroke(); ctx.setLineDash([]); }
+    const pxSpeed=(stats.speed/54)*3.2;
+    vs.forEach(v=>{
+      v.x+=pxSpeed;
+      if(v.x>w+20) v.x=-20;
+      const y=top+laneH*v.lane+laneH/2;
+      ctx.fillStyle=v.color;
+      ctx.fillRect(v.x,y-5,18,9);
+    });
+    (aiApplied?$('#acSpeed'):$('#bcSpeed')).textContent=stats.speed.toFixed(1)+' km/h';
+    (aiApplied?$('#acCong'):$('#bcCong')).textContent=stats.congestion.toFixed(0)+'%';
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+makeMiniSim($('#beforeCanvas'), false);
+makeMiniSim($('#afterCanvas'), true);
+
+/* ============ MODEL 9: LIVE DASHBOARD ============ */
+let dashPrev={};
+function tickDashboard(){
+  const s=sim1.stats;
+  const fuel = s.co2/2.3;
+  const map={
+    dVehicles: sim1.vehicleCount,
+    dCapacity: Math.round(s.density*100)+'%',
+    dSpeed: s.speed.toFixed(1)+' km/h',
+    dCong: s.congestion.toFixed(0)+'%',
+    dTravel: s.travelTime.toFixed(1)+' min',
+    dFuel: fuel.toFixed(1)+' L/h',
+    dCo2: s.co2.toFixed(1)+' kg/h',
+    dTime: fmtTime(sim1.elapsed)
+  };
+  Object.entries(map).forEach(([id,val])=>{
+    const el=document.getElementById(id);
+    if(el) el.textContent=val;
+  });
+  const trendMap={
+    dCapacityT: s.density>0.7?'high load':'normal',
+    dSpeedT: sim1.aiApplied?'optimized ↑':'baseline',
+    dCongT: sim1.aiApplied?'reduced ↓':'—',
+    dFuelT: sim1.aiApplied?'saving ↓':'—'
+  };
+  Object.entries(trendMap).forEach(([id,val])=>{ const el=document.getElementById(id); if(el){ el.textContent=val; el.className='dtrend '+(val.includes('↓')||val==='optimized ↑'?'up':''); } });
+}
+setInterval(tickDashboard,1000);
+tickDashboard();
+
+/* ============ MODEL 10: CHARTS ============ */
+Chart.defaults.color='#93a2c9';
+Chart.defaults.borderColor='rgba(147,162,201,0.15)';
+Chart.defaults.font.family="'Inter', sans-serif";
+
+const lineChart=new Chart($('#lineChart'),{
+  type:'line',
+  data:{ labels:[], datasets:[{ label:'Congestion %', data:[], borderColor:'#f5a524', backgroundColor:'rgba(245,165,36,0.15)', tension:0.35, fill:true, pointRadius:0 }] },
+  options:{ animation:false, responsive:true, maintainAspectRatio:false, scales:{ y:{min:0,max:100} }, plugins:{legend:{display:false}} }
+});
+const barChart=new Chart($('#barChart'),{
+  type:'bar',
+  data:{ labels: VEHICLE_TYPES.map(t=>t.type), datasets:[{ label:'Count', data: VEHICLE_TYPES.map(t=>Math.round(sim1.vehicleCount*t.share)), backgroundColor:['#26c281','#3b6fed','#f5a524','#ef4b56','#aeb6cc'] }] },
+  options:{ animation:false, responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} }
+});
+const pieChart=new Chart($('#pieChart'),{
+  type:'pie',
+  data:{ labels: VEHICLE_TYPES.map(t=>t.type), datasets:[{ data: VEHICLE_TYPES.map(t=>Math.round(t.share*100)), backgroundColor:['#26c281','#3b6fed','#f5a524','#ef4b56','#aeb6cc'] }] },
+  options:{ animation:false, responsive:true, maintainAspectRatio:false }
+});
+let chartTick=0;
+setInterval(()=>{
+  chartTick++;
+  const s=sim1.stats;
+  lineChart.data.labels.push(chartTick);
+  lineChart.data.datasets[0].data.push(Math.round(s.congestion));
+  if(lineChart.data.labels.length>20){ lineChart.data.labels.shift(); lineChart.data.datasets[0].data.shift(); }
+  lineChart.update();
+  barChart.data.datasets[0].data = VEHICLE_TYPES.map(t=>Math.round(sim1.vehicleCount*t.share));
+  barChart.update();
+},1000);
+
+/* ============ MODEL 11: SIMULATION REPORT ============ */
+let lastReport=null;
+$('#generateReportBtn').addEventListener('click',()=>{
+  const s=sim1.stats;
+  const before=computeStats(sim1.vehicleCount,4,30,false);
+  const fuelSaved=Math.max(0, before.co2 - s.co2)/2.3;
+  lastReport={
+    date:new Date().toLocaleString('en-IN'),
+    vehicles:sim1.vehicleCount,
+    road:`${sim1.lanes} Lane`,
+    signal:`${sim1.signalTiming}s`,
+    congestion:`${s.congestion.toFixed(0)}%`,
+    speed:`${s.speed.toFixed(1)} km/h`,
+    travel:`${s.travelTime.toFixed(1)} min`,
+    fuel:`${fuelSaved.toFixed(1)} L/h`,
+    rec: sim1.aiApplied ? 'AI optimization already applied — maintain adaptive signal timing.' : 'Apply AI Solution on Model 01 to widen lanes and adapt signal timing.'
+  };
+  $('#rpDate').textContent=lastReport.date;
+  $('#rpVehicles').textContent=lastReport.vehicles;
+  $('#rpRoad').textContent=lastReport.road;
+  $('#rpSignal').textContent=lastReport.signal;
+  $('#rpCong').textContent=lastReport.congestion;
+  $('#rpSpeed').textContent=lastReport.speed;
+  $('#rpTravel').textContent=lastReport.travel;
+  $('#rpFuel').textContent=lastReport.fuel;
+  $('#rpRec').textContent=lastReport.rec;
+  $('#reportPreview').style.display='block';
+  $('#downloadReportBtn').disabled=false;
+  showToast('Report generated');
+});
+$('#downloadReportBtn').addEventListener('click',()=>{
+  if(!lastReport) return;
+  const { jsPDF }=window.jspdf;
+  const doc=new jsPDF();
+  doc.setFontSize(16); doc.text('Traffic Simulation Report',14,18);
+  doc.setFontSize(10); doc.text('Accelerating High-Fidelity Road Network Modeling for Indian Traffic Simulations',14,25);
+  doc.setFontSize(11);
+  const rows=[
+    ['Date', lastReport.date],
+    ['Vehicle Count', String(lastReport.vehicles)],
+    ['Road Width', lastReport.road],
+    ['Signal Timing', lastReport.signal],
+    ['Congestion', lastReport.congestion],
+    ['Average Speed', lastReport.speed],
+    ['Travel Time', lastReport.travel],
+    ['Fuel Saved', lastReport.fuel],
+  ];
+  let y=40;
+  rows.forEach(r=>{ doc.text(`${r[0]}:`,14,y); doc.text(r[1],80,y); y+=9; });
+  y+=6;
+  doc.setFontSize(11); doc.text('AI Recommendation:',14,y); y+=7;
+  doc.setFontSize(10);
+  const split=doc.splitTextToSize(lastReport.rec,180);
+  doc.text(split,14,y);
+  doc.save('traffic-simulation-report.pdf');
+  showToast('PDF downloaded');
+});
+
+/* ============ MODEL 12: INDIAN SMART CITY DEMO ============ */
+const cityPresets={
+  Chennai:{lanes:4, vehicles:46, density:'High', cong:'62%', speed:'22 km/h'},
+  Bengaluru:{lanes:4, vehicles:58, density:'Very High', cong:'71%', speed:'18 km/h'},
+  Mumbai:{lanes:6, vehicles:64, density:'Very High', cong:'75%', speed:'16 km/h'},
+  Delhi:{lanes:6, vehicles:70, density:'Extreme', cong:'80%', speed:'14 km/h'},
+  Hyderabad:{lanes:4, vehicles:42, density:'Moderate', cong:'54%', speed:'26 km/h'},
+};
+$$('#cityTabs button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    $$('#cityTabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const city=btn.dataset.city;
+    const p=cityPresets[city];
+    $('#cityRoad').textContent=`${p.lanes} Lane`;
+    $('#cityDensity').textContent=p.density;
+    $('#cityCong').textContent=p.cong;
+    $('#citySpeed').textContent=p.speed;
+    vehicleCountEl.value=p.vehicles; vcVal.textContent=p.vehicles;
+    $$('#laneSeg button').forEach(b=>b.classList.toggle('active', +b.dataset.lanes===p.lanes));
+    sim1.setParams({vehicleCount:p.vehicles, lanes:p.lanes});
+    sim1.aiApplied=false;
+    if(!sim1.running) sim1.draw();
+    showToast(`Loaded ${city} preset into Model 01`);
+  });
+});
+
+/* ============ FAQ ============ */
+const faqData=[
+  {q:'Does this simulation run without any backend server?', a:'Yes. Every model — physics, canvas rendering, charts and PDF export — runs entirely client-side in this single HTML file.'},
+  {q:'How is congestion percentage calculated?', a:'Congestion is derived from vehicle density relative to road capacity, adjusted by signal timing and average speed compared to free-flow speed.'},
+  {q:'What does Apply AI Solution actually change?', a:'It widens the road by up to two lanes, retimes the signal to an adaptive 45-second cycle, and recomputes speed, congestion and travel time live.'},
+  {q:'Can I generate a downloadable report?', a:'Yes — Model 11 snapshots the current simulation and lets you download a PDF report of every metric plus the AI recommendation.'},
+  {q:'Are the Indian city presets based on real traffic data?', a:'They are representative presets built from typical peak-hour patterns in each city, meant for demonstration rather than live traffic feeds.'},
+];
+const faqList=$('#faqList');
+faqData.forEach(item=>{
+  const el=document.createElement('div');
+  el.className='faq-item';
+  el.innerHTML=`<div class="faq-q"><span>${item.q}</span><span class="plus">+</span></div><div class="faq-a"><p>${item.a}</p></div>`;
+  const q=el.querySelector('.faq-q'), a=el.querySelector('.faq-a');
+  q.addEventListener('click',()=>{
+    const isOpen=el.classList.contains('open');
+    $$('.faq-item').forEach(f=>{ f.classList.remove('open'); f.querySelector('.faq-a').style.maxHeight=null; });
+    if(!isOpen){ el.classList.add('open'); a.style.maxHeight=a.scrollHeight+'px'; }
+  });
+  faqList.appendChild(el);
+});
+
+/* ============ CONTACT FORM ============ */
+$('#contactForm').addEventListener('submit',(e)=>{
+  e.preventDefault();
+  const name=$('#cName').value.trim();
+  if(!name){ showToast('Please enter your name'); return; }
+  showToast(`Thanks ${name}, your message was sent`);
+  e.target.reset();
+  beep(780,0.08,0.04);
+});
+
+/* ============ START SIMULATION CTA ============ */
+$('#startSimBtn').addEventListener('click',()=>{
+  document.getElementById('model1').scrollIntoView({behavior:'smooth'});
+  setTimeout(()=>{ $('#runSimBtn').click(); },500);
+});
+
+/* ============ INIT ============ */
+updateStatDisplays();
+generateNetwork();
+</script>
+</body>
+</html>
